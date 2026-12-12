@@ -34,6 +34,7 @@
 #include "sale_below_shop_price.dm"
 #include "snow_cover.dm"
 #include "unallocated_transfer_points.dm"
+#include "vampire_generation_empty_slot.dm"
 // END_INCLUDE
 
 #undef TEST_ASSERT
