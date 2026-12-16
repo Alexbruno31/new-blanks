@@ -124,6 +124,8 @@
 	check_flags = DISC_CHECK_CONSCIOUS | DISC_CHECK_SPEAK
 
 	cooldown_length = 5 SECONDS
+	/// CORVAX EDIT ADD - free speakers discount: per-listener free uses of phantom speaker
+	var/list/free_speakers
 
 /datum/discipline_power/melpominee/phantom_speaker/activate()
 	. = ..()

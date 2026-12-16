@@ -107,6 +107,8 @@
 	if(name_pref)
 		publish_number(owner, name_pref, save = FALSE)
 
+	SEND_SIGNAL(src, COMSIG_PHONE_CONTACTS_INITIALIZED, owner, owner_client)	// CORVAX EDIT ADD
+
 /obj/item/smartphone/Destroy(force)
 	unpublish_number()
 	SEND_SIGNAL(src, COMSIG_ALL_MASQUERADE_REINFORCE)
