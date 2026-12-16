@@ -12,13 +12,16 @@
 	/// Name shown in the phone's conversation list for numbers that are not real phones (the bank)
 	var/service_name
 
-/obj/item/smartphone/update_initialized_contacts(mob/living/carbon/owner, client/owner_client)
-	// Bound before the parent call, so a runtime there cannot skip it
+/obj/item/smartphone/Initialize(mapload)
+	. = ..()
+	RegisterSignal(src, COMSIG_PHONE_CONTACTS_INITIALIZED, PROC_REF(on_contacts_initialized))
+
+/obj/item/smartphone/proc/on_contacts_initialized(datum/source, mob/living/carbon/owner, client/owner_client)
+	SIGNAL_HANDLER
 	var/mob/living/carbon/human/holder = owner
 	if(istype(holder) && holder.account_id && sim_card?.phone_number)
 		var/datum/bank_account/account = SSeconomy.bank_accounts_by_id["[holder.account_id]"]
 		account?.sms_phone_number = sim_card.phone_number
-	return ..()
 
 /// "Machine, Area" for the bank's texts
 /proc/bank_sms_place(atom/where)

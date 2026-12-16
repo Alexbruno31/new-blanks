@@ -209,7 +209,26 @@
 /datum/discipline_power/presence/dread_gaze/activate(mob/living/carbon/human/target)
 	. = ..()
 	apply_presence_overlay(target)
-	to_chat(owner, span_warning("Ваш устрашающий взор вселяет ужас в сердце [target.declent_ru(GENITIVE)]!"))	// CORVAX EDIT
+	if(successes >= (target.st_get_stat(STAT_WITS) + target.st_get_stat(STAT_COURAGE)))	//We check if you just flat out have more successes than their dice pool total.
+		var/extended_action_prompt = tgui_input_list(owner, "Попытаться заставить цель съёжиться от страха? Это потребует времени и наложит оглушение и дебаффы на противника!", "Устрашающее присутствие", list("Да", "Нет"), "Нет")
+		switch(extended_action_prompt)
+			if("Да")
+				ADD_TRAIT(owner, TRAIT_IMMOBILIZED, DISCIPLINE_TRAIT(type))
+				if(do_after(owner, 3 SECONDS, interaction_key = disc_interaction_key))
+					to_chat(owner, span_warning("Вы заставляете [target.declent_ru(ACCUSATIVE)] съёжиться от одного вашего присутствия!"))
+					to_chat(target, span_userdanger("Вас охватывает всепоглощающий ужас, вы вынуждены съёжиться перед [owner.declent_ru(INSTRUMENTAL)] — ноги предают вас, а всё ваше существо содрогается до глубины души!"))
+					target.Stun(1 TURNS)	//~5 seconds
+					target.emote("tremble")	//Shaking emote for visibility
+					target.emote(pick("scream","cry"))	//Audible emote
+					target.apply_status_effect(/datum/status_effect/dread_gaze)	//Debuffs for set time
+				REMOVE_TRAIT(owner, TRAIT_IMMOBILIZED, DISCIPLINE_TRAIT(type))
+				return TRUE
+	if(successes <= 3) // already checked for above 0 in pre_activation
+		to_chat(target, span_userdanger("Вас охватывает ужас перед [owner.declent_ru(GENITIVE)]!"))
+		to_chat(owner, span_warning("Ваш устрашающий взор вселяет ужас в сердце [target.declent_ru(GENITIVE)]!"))
+	else
+		to_chat(target, span_userdanger("Вас захлёстывает всепоглощающий страх! Вы должны бежать от [owner.declent_ru(GENITIVE)]!"))
+		to_chat(owner, span_warning("Ваше устрашающее присутствие обращает [target.declent_ru(ACCUSATIVE)] в бегство!"))
 
 	if(successes >= 3)	// CORVAX EDIT
 		var/extended_action_prompt = tgui_input_list(owner, "Заставить жертву сжаться от ужаса? Это длительное действие: оно займёт время, зато оглушит и ослабит противника!", "Устрашение", list("Да", "Нет"), "Нет")
