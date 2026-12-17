@@ -38,6 +38,7 @@
 #include "shared_turf_air.dm"
 #include "shared_turf_air_breathing.dm"
 #include "snow_cover.dm"
+#include "umbra_void.dm"
 #include "unallocated_transfer_points.dm"
 #include "vampire_generation_empty_slot.dm"
 // END_INCLUDE
