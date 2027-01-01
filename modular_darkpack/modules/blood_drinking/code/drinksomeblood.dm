@@ -30,6 +30,13 @@
 				remove_drinking_overlay(drunk_from)
 				return
 
+	var/intentional_feeding = FALSE
+	if(HAS_TRAIT(src, TRAIT_GOLCONDA))
+		if(!first_drink && (drunk_from.blood_volume < BLOOD_VOLUME_SAFE))
+			remove_drinking_overlay(drunk_from)
+			return
+		else
+			intentional_feeding = (first_drink && (drunk_from.blood_volume < BLOOD_VOLUME_SAFE))
 
 	if(HAS_TRAIT(src, TRAIT_BLOODY_SUCKER))
 		src.emote("moan")
@@ -48,7 +55,6 @@
 		remove_drinking_overlay(drunk_from)
 		return
 
-
 	if(drunk_from.bloodpool <= 1 && drunk_from.maxbloodpool > 1)
 		to_chat(src, span_warning("Вы чувствуете: <b>КРОВИ</b> в жертве почти не осталось."))
 
@@ -66,6 +72,13 @@
 		return
 
 	var/bloodpool_before_sip = drunk_from.bloodpool // CORVAX EDIT ADD - Kindred Metabolism
+	// CORVAX EDIT ADD START - INQUISITION_QUIRKS
+	var/tainted_sip = is_tainted_sip(drunk_from)
+	// Another vampire may have taken the last point during the sip.
+	if(tainted_sip && bloodpool_before_sip <= 0)
+		remove_drinking_overlay()
+		return
+	// CORVAX EDIT ADD END
 	drunk_from.adjust_blood_pool(-1)
 	SEND_SIGNAL(src, COMSIG_MASQUERADE_VIOLATION)
 	suckbar.icon_state = "[round(14*(drunk_from.bloodpool/drunk_from.maxbloodpool))]"
@@ -76,7 +89,7 @@
 			H.blood_volume = max(H.blood_volume-50, 150)
 
 		// CORVAX EDIT CHANGE START - Kindred Metabolism - reagents leave the victim in proportion to the drunk blood. ORIGINAL: 50% chance to transfer min(10, total_volume) via INGEST
-		if(H.reagents?.total_volume)
+		if(!tainted_sip && H.reagents?.total_volume) // CORVAX EDIT CHANGE - INQUISITION_QUIRKS. ORIGINAL: if(H.reagents?.total_volume)
 			absorb_blood_reagents(H.reagents, H.reagents.total_volume / max(bloodpool_before_sip, 1), drunk_from)
 		// CORVAX EDIT CHANGE END - Kindred Metabolism
 
@@ -95,8 +108,13 @@
 
 	//Ventrue can suck on normal people, but not homeless people and animals.
 	//BLOOD_QUALITY_LOV - 1, BLOOD_QUALITY_NORMAL - 2, BLOOD_QUALITY_HIGH - 3. Blue blood gives +1 to suction
-	if(HAS_TRAIT(src, TRAIT_FEEDING_RESTRICTION) && drunk_from.bloodquality < BLOOD_QUALITY_NORMAL)
-		to_chat(src, span_warning("Такая дрянная <b>КРОВЬ</b> не для вас. Найдите что-нибудь поприличнее."))
+	// CORVAX EDIT CHANGE START - INQUISITION_QUIRKS. Both rejections use the same vomiting and cleanup.
+	if(tainted_sip || (HAS_TRAIT(src, TRAIT_FEEDING_RESTRICTION) && drunk_from.bloodquality < BLOOD_QUALITY_NORMAL))
+		if(tainted_sip)
+			suffer_tainted_blood(drunk_from)
+		else
+			to_chat(src, span_warning("Такая дрянная <b>КРОВЬ</b> не для вас. Найдите что-нибудь поприличнее."))
+		// CORVAX EDIT CHANGE END
 		visible_message(span_danger("[capitalize(declent_ru(ACCUSATIVE))] рвёт!"), span_userdanger("Вас рвёт!"))
 		playsound(get_turf(src), 'modular_darkpack/modules/deprecated/sounds/vomit.ogg', 75, TRUE)
 		if(isturf(loc))
@@ -127,7 +145,7 @@
 
 	if(grab_state >= GRAB_PASSIVE)
 		stop_sound_channel(CHANNEL_BLOOD)
-		drinksomeblood(drunk_from)
+		drinksomeblood(drunk_from, intentional_feeding)
 
 // CORVAX EDIT START
 /mob/living/carbon/human/proc/has_conscious_witness()
